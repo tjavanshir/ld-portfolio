@@ -43,7 +43,11 @@ def main():
         '<footer><div class="container"><p>Tim Javanshir · Instructional Designer &amp; L&amp;D Specialist</p></div></footer>', "footer")
     page = re.sub(r'\s*<div class="toast" id="toast"></div>', "", page)
     page = re.sub(r'(?P<a>\b(?:href|src)=["\'])(?P<p>(?:css|js|samples|assets)/)', r'\g<a>../\g<p>', page, flags=re.I)
-    page = re.sub(r'<script src="../js/main\.js[^"]*"></script>', '<script src="../js/freelancer.js"></script>', page)
+    script_path = Path("js/freelancer.js")
+    page = replace_one(
+        page, r'<script src="\.\./js/main\.js[^"]*"></script>',
+        f'<script src="{script_path.as_posix()}"></script>', "shared interactions script",
+    )
 
     js = (ROOT / "js" / "main.js").read_text(encoding="utf-8")
     js, count = re.subn(r"""document\.getElementById\(['\"]contactForm['\"]\)\?\..*?(?=\nfunction showToast)""", "", js, count=1, flags=re.S)
@@ -56,9 +60,10 @@ def main():
             raise RuntimeError(f"Contact detail remains in alternate output: {pattern}")
 
     alt = OUT / "freelancer"
-    (alt / "js").mkdir(parents=True)
+    script_file = alt / script_path
+    script_file.parent.mkdir(parents=True)
     (alt / "index.html").write_text(page, encoding="utf-8")
-    (alt / "js" / "freelancer.js").write_text(js, encoding="utf-8")
+    script_file.write_text(js, encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     print("Built the full portfolio and platform-neutral version from the same homepage.")
 
